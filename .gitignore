@@ -1,0 +1,13 @@
+node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+backend/scamshield.sqlite3
+backend/datasets/raw/*
+!backend/datasets/raw/.gitkeep
+.env
+.impeccable/
+frontend/.impeccable/
+venv/
+backend/venv/
+backend/saved_models/

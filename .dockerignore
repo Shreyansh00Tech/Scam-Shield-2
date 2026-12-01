@@ -1,0 +1,8 @@
+**/node_modules
+**/venv
+**/__pycache__
+frontend/dist
+backend/scamshield.sqlite3
+backend/saved_models
+.git
+backend/datasets/raw
