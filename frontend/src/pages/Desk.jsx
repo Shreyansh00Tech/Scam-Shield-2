@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import { FileSearch, LoaderCircle, Link2, MessageSquareText, Landmark, Layers, Zap, Lock, Sigma, Tag, TriangleAlert } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { FileSearch, LoaderCircle, Link2, MessageSquareText, Landmark, Layers, Zap, Lock, Sigma, Tag, TriangleAlert, ScanText } from 'lucide-react'
+import ScreenshotDesk from '../screenshot/ScreenshotDesk'
 import Hero from '../components/Hero'
 import Marquee from '../components/Marquee'
 import ResultView from '../components/ResultView'
@@ -9,6 +10,7 @@ import { api } from '../services/api'
 
 const TABS = [
   { id: 'quick', label: 'Quick check', icon: Zap },
+  { id: 'screenshot', label: 'Screenshot', icon: ScanText },
   { id: 'message', label: 'Message', icon: MessageSquareText },
   { id: 'url', label: 'URL', icon: Link2 },
   { id: 'transaction', label: 'Transaction', icon: Landmark },
@@ -32,7 +34,9 @@ function Scanning() {
   )
 }
 
-function QuickForm({ value, onChange }) {
+const imageFrom = (list) => [...(list || [])].map((i) => (i.getAsFile ? (i.type.startsWith('image/') ? i.getAsFile() : null) : i.type?.startsWith('image/') ? i : null)).find(Boolean)
+
+function QuickForm({ value, onChange, onImage }) {
   const t = value.trim()
   const mode = !t ? null : isBareLink(t) ? 'link' : 'message'
   return (
@@ -42,9 +46,11 @@ function QuickForm({ value, onChange }) {
         {mode && <span key={mode} className="chip whitespace-nowrap cursor-default hover:bg-transparent hover:text-ink fade-in">{mode === 'link' ? <Link2 size={11} /> : <MessageSquareText size={11} />}{mode === 'link' ? 'reading as a link' : 'reading as a message'}</span>}
       </div>
       <textarea id="quick-input" value={value} onChange={(e) => onChange(e.target.value)} rows={5} maxLength={4000}
+        onPaste={(e) => { const f = imageFrom(e.clipboardData?.items); if (f) { e.preventDefault(); onImage(f) } }}
+        onDragOver={(e) => e.preventDefault()} onDrop={(e) => { const f = imageFrom(e.dataTransfer?.files); if (f) { e.preventDefault(); onImage(f) } }}
         placeholder="e.g. Dear customer, your KYC has expired. Update now at sbi-kyc-update.xyz…"
         className="ruled w-full bg-transparent border-0 outline-none resize-none font-mono text-[15px] p-0 placeholder:text-muted/60 focus:bg-signal/5 transition-colors" />
-      <p className="eyebrow mt-2 normal-case tracking-wider">Links inside a message are checked too — offline, never opened. Digits are masked before anything is stored.</p>
+      <p className="eyebrow mt-2 normal-case tracking-wider">Links inside a message are checked too — offline, never opened. Digits are masked before anything is stored. Got a screenshot? Paste it right here.</p>
     </div>
   )
 }
@@ -73,10 +79,17 @@ export default function Desk() {
   const [lastInput, setLastInput] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [shot, setShot] = useState(null)
   const deskRef = useRef(null)
   const resRef = useRef(null)
 
   useEffect(() => { api.demoCases().then((d) => setCases(d.cases)).catch(() => {}) }, [])
+  // "Examine it fully" from the Atlas
+  useEffect(() => {
+    let p = null
+    try { p = sessionStorage.getItem('ss-prefill'); sessionStorage.removeItem('ss-prefill') } catch { /* ignore */ }
+    if (p) { setTab('quick'); setQuick(p); setTimeout(() => deskRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' }), 120) }
+  }, [])
 
   const run = async (override) => {
     setBusy(true); setError(null)
@@ -84,7 +97,11 @@ export default function Desk() {
     try {
       const m = override ? override.message : message, u = override ? override.url : url, x = override ? override.txn : txn
       let r
-      if (t === 'quick') {
+      if (t === 'screenshot') {
+        r = await api.analyzeComplete({ message: m || null, qr: override?.qr || null })
+        setLastInput({ text: m || null, url: null, txn: null, qr: override?.qr || null })
+      }
+      else if (t === 'quick') {
         const link = isBareLink(quick)
         r = link ? await api.analyzeUrl(quick.trim()) : await api.analyzeMessage(quick)
         setLastInput({ text: link ? null : quick, url: link ? quick.trim() : null, txn: null })
@@ -99,12 +116,15 @@ export default function Desk() {
           transaction: override ? x : inc.transaction ? x : null,
         })
       }
-      if (t !== 'quick') setLastInput({ text: t === 'message' || t === 'complete' ? m : null, url: u, txn: x })
+      if (t !== 'quick' && t !== 'screenshot') setLastInput({ text: t === 'message' || t === 'complete' ? m : null, url: u, txn: x })
       setResult(r)
       setTimeout(() => resRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' }), 80)
     } catch (e) { setError(e.message); setResult(null) }
     finally { setBusy(false) }
   }
+
+  const examineShot = useCallback((text, qr) => run({ tab: 'screenshot', message: text, qr }), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const takeImage = (f) => { setShot(f); setTab('screenshot'); setResult(null); setError(null) }
 
   const openCase = (c) => {
     const m = c.message || '', u = c.url || '', x = c.transaction || DEFAULT_TXN
@@ -117,7 +137,8 @@ export default function Desk() {
 
   return (
     <div>
-      <Hero onStart={() => { setTab('quick'); deskRef.current?.scrollIntoView({ behavior: 'smooth' }); setTimeout(() => document.getElementById('quick-input')?.focus({ preventScroll: true }), 700) }} />
+      <Hero onStart={() => { setTab('quick'); deskRef.current?.scrollIntoView({ behavior: 'smooth' }); setTimeout(() => document.getElementById('quick-input')?.focus({ preventScroll: true }), 700) }}
+        onScreenshot={() => { setTab('screenshot'); setResult(null); setError(null); deskRef.current?.scrollIntoView({ behavior: 'smooth' }) }} />
       <Marquee />
 
       <section ref={deskRef} className="pt-24 md:pt-32 scroll-mt-16">
@@ -149,9 +170,10 @@ export default function Desk() {
             ) })}
           </div>
           <div className="folder p-6 md:p-10">
-            {busy && <Scanning />}
+            {busy && tab !== 'screenshot' && <Scanning />}
             <div key={tab} className="tab-panel">
-            {tab === 'quick' && <QuickForm value={quick} onChange={setQuick} />}
+            {tab === 'quick' && <QuickForm value={quick} onChange={setQuick} onImage={takeImage} />}
+            {tab === 'screenshot' && <ScreenshotDesk file={shot} onFileUsed={() => setShot(null)} onExamine={examineShot} examining={busy} />}
             {tab === 'message' && <MessageForm value={message} onChange={setMessage} />}
             {tab === 'url' && <UrlForm value={url} onChange={setUrl} />}
             {tab === 'transaction' && <TxnForm value={txn} onChange={setTxn} />}
@@ -163,10 +185,10 @@ export default function Desk() {
               </div>
             )}
             </div>
-            <div className="mt-9 flex flex-wrap items-center gap-5">
-              <button className="btn" disabled={busy || !canRun} onClick={() => run()}>
+            <div className={`mt-9 flex flex-wrap items-center gap-5 ${tab === 'screenshot' && !error ? 'hidden' : ''}`}>
+              {tab !== 'screenshot' && <button className="btn" disabled={busy || !canRun} onClick={() => run()}>
                 {busy ? <LoaderCircle size={16} className="animate-spin" /> : <FileSearch size={16} />}<span>{busy ? 'Examining…' : tab === 'quick' ? 'Check it' : 'Examine evidence'}</span>
-              </button>
+              </button>}
               {error && <span className="note px-3 py-2 text-sm flex items-center gap-2" role="alert"><TriangleAlert size={15} className="text-ochre" />Could not examine this: {error}. Check that the API is running, then try again.</span>}
             </div>
           </div>
@@ -181,7 +203,7 @@ export default function Desk() {
         <h2 className="display text-[clamp(2.6rem,5.5vw,4.75rem)] md:sticky md:top-32">Three promises the <em className="text-signal">interface keeps.</em></h2>
         <ul className="border-t border-ink">
           {[
-            [Lock, 'Links are never opened.', 'URLs are judged by their shape — length, entropy, look-alike brands, endings, shorteners — plus an offline list of well-known domains. No request is ever sent to a submitted address.'],
+            [Lock, 'Links are never opened. Screenshots never leave your browser.', 'URLs are judged by their shape — length, entropy, look-alike brands, endings, shorteners — plus an offline list of well-known domains; no request is ever sent to a submitted address. A screenshot is read and its QR code decoded inside the page; only the recovered text is examined.'],
             [Sigma, 'Explanations are computed, not written.', 'Every bar and every marked word comes from an exact SHAP value (TreeSHAP or linear SHAP), checked against the shap library when the models are trained.'],
             [Tag, 'Labels are honest.', 'Each of the 25 scam categories is tagged supported, experimental or taxonomy-only from real labelled data. Payments are checked by a published rule book, because no real transaction data exists to train on.'],
           ].map(([Icon, h, p]) => (

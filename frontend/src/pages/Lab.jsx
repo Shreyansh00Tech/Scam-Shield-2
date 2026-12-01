@@ -59,11 +59,11 @@ function RuleBook({ rules }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm min-w-[640px]">
-        <thead><tr className="border-b-[1.5px] border-ink text-left">{['Rule', 'Group', 'Points', 'Fires when'].map((h) => <th key={h} className="py-2 pr-4 eyebrow font-normal">{h}</th>)}</tr></thead>
+        <thead><tr className="border-b-[1.5px] border-ink text-left">{['Rule', ...(rules[0]?.group ? ['Group'] : []), 'Points', 'Fires when'].map((h) => <th key={h} className="py-2 pr-4 eyebrow font-normal">{h}</th>)}</tr></thead>
         <tbody>{rules.map((r) => (
           <tr key={r.id} className="border-b border-ink/15 align-baseline">
             <td className="py-2.5 pr-4 font-medium">{r.label}</td>
-            <td className="py-2.5 pr-4 font-mono text-xs text-ink2">{r.group}</td>
+            {r.group && <td className="py-2.5 pr-4 font-mono text-xs text-ink2">{r.group}</td>}
             <td className="py-2.5 pr-4 font-mono text-xs text-signal tabular-nums whitespace-nowrap">+{r.points}</td>
             <td className="py-2.5 text-xs text-ink2">{r.when}</td>
           </tr>))}</tbody>
@@ -100,7 +100,7 @@ export default function Lab() {
   if (err) return <p className="font-mono text-signal">{err}</p>
   if (!d) return <p className="eyebrow">Warming up the lab…</p>
   const m = d.metrics
-  const T = m.transactions, M = m.messages, U = m.urls, F = m.fusion
+  const T = m.transactions, M = m.messages, U = m.urls, F = m.fusion, Q = m.qr, A = m.atlas
   const MB = M.models[M.best], MR = M.with_rules_test
   const ext = M.external_test
   const sv = m.shap_verification || {}
@@ -188,6 +188,32 @@ export default function Lab() {
         <RuleBook rules={T.rules} />
         <p className="eyebrow mt-4 normal-case tracking-wide">{T.note}</p>
       </Block>
+
+      {Q && (
+        <Block title="QR codes — a public rule book">
+          <p className="mb-8 max-w-3xl text-ink2 leading-relaxed">A screenshot's QR code is decoded in the browser and only its text is sent. For UPI and Bharat QR payment codes, the payee, amount and note are read out and checked against these rules. The fact behind the heaviest rule: a pay code can only move money out of the account that scans it.</p>
+          <RuleBook rules={Q.rules} />
+          <p className="eyebrow mt-4 normal-case tracking-wide">{Q.note}</p>
+        </Block>
+      )}
+
+      {A && (
+        <Block title="The Scam Atlas (unsupervised)">
+          <p className="mb-8 max-w-3xl text-ink2 leading-relaxed">{A.n.toLocaleString('en-IN')} real messages, no labels used. {A.method} The map only illustrates resemblance; it never changes a score.</p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm min-w-[640px]">
+              <thead><tr className="border-b-[1.5px] border-ink text-left">{['Territory', 'Messages', 'Reported scams', 'Most distinctive words'].map((h) => <th key={h} className="py-2 pr-4 eyebrow font-normal">{h}</th>)}</tr></thead>
+              <tbody>{[...A.territories].sort((a, b) => b.size - a.size).map((t) => (
+                <tr key={t.name} className="border-b border-ink/15 align-baseline">
+                  <td className="py-2 pr-4 font-hand text-[1.3rem] leading-none">{t.name}</td>
+                  <td className="py-2 pr-4 font-mono text-xs tabular-nums">{t.size.toLocaleString('en-IN')}</td>
+                  <td className="py-2 pr-4 font-mono text-xs tabular-nums">{Math.round(t.scam_share * 100)}%</td>
+                  <td className="py-2 text-xs text-ink2">{t.top_words.slice(0, 5).join(', ')}</td>
+                </tr>))}</tbody>
+            </table>
+          </div>
+        </Block>
+      )}
 
       <Block title="Combining the signals">
         <div className="grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-12 items-start">

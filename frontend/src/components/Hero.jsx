@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowDown } from 'lucide-react'
+import { ArrowDown, ScanText } from 'lucide-react'
 import { api } from '../services/api'
 import { Exhibit } from './Exhibit'
 import { Stamp } from './Verdict'
@@ -50,7 +50,7 @@ function Evidence() {
   )
 }
 
-export default function Hero({ onStart }) {
+export default function Hero({ onStart, onScreenshot }) {
   return (
     <section className="relative pt-12 pb-24 md:pt-20 md:pb-32">
       <div className="grid md:grid-cols-[1.1fr_1fr] gap-16 md:gap-10 items-center">
@@ -59,11 +59,12 @@ export default function Hero({ onStart }) {
             Every scam<br />leaves a <em className="text-signal pr-2">tell.</em>
           </h1>
           <p className="mt-8 max-w-[46ch] text-lg md:text-xl text-ink2 leading-relaxed rise-in" style={{ '--d': '.12s' }}>
-            Paste a suspicious SMS, link or payment. ScamShield marks the exact words and parts that gave it away — and shows the evidence behind every score.
+            Paste a suspicious SMS, link or payment — or drop a screenshot. ScamShield marks the exact words and parts that gave it away, decodes any UPI QR code, and shows the evidence behind every score.
           </p>
           <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4 rise-in" style={{ '--d': '.22s' }}>
             <button className="btn" onClick={onStart}><span>Check a message</span><ArrowDown size={16} /></button>
-            <span className="font-hand text-2xl text-muted -rotate-2">advisory only — never an auto-blocker</span>
+            {onScreenshot && <button className="btn btn-ghost" onClick={onScreenshot}><ScanText size={16} /><span>Read a screenshot</span></button>}
+            <span className="font-hand text-2xl text-muted -rotate-2 basis-full">advisory only — never an auto-blocker</span>
           </div>
           <Evidence />
         </div>

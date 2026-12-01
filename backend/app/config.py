@@ -32,8 +32,9 @@ def risk_band(score: float) -> str:
 
 
 # --- Fusion baseline --------------------------------------------------------
-FUSION_WEIGHTS = {"message": 0.25, "url": 0.20, "transaction": 0.35, "behavioral": 0.20}
-MODALITIES = ["message", "url", "transaction", "behavioral"]
+FUSION_WEIGHTS = {"message": 0.25, "url": 0.20, "transaction": 0.35, "behavioral": 0.20, "qr": 0.30}
+MODALITIES = ["message", "url", "transaction", "behavioral"]   # core signals (completeness is measured over these)
+OPTIONAL_MODALITIES = ["qr"]                                     # used only when present (a QR decoded from a screenshot)
 
 # --- Taxonomy ---------------------------------------------------------------
 # status is *derived* at training time from the label counts that actually

@@ -2,11 +2,14 @@ from __future__ import annotations
 
 import time
 
+import re
+
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import Response
 
 from app.config import DISCLAIMER, DOMAIN_LABEL, RISK_BANDS
 from app.database import store
-from app.schemas.models import CompleteIn, MessageIn, TransactionIn, UrlIn
+from app.schemas.models import AtlasIn, CompleteIn, MessageIn, QrIn, TransactionIn, UrlIn
 from app.services.demo_cases import DEMO_CASES
 from app.services.inference import get_engine
 
@@ -46,12 +49,53 @@ def analyze_transaction(body: TransactionIn):
 @router.post("/analyze/complete")
 def analyze_complete(body: CompleteIn):
     try:
-        res = get_engine().analyze_complete(body.message, body.url, body.transaction.model_dump() if body.transaction else None)
+        res = get_engine().analyze_complete(body.message, body.url, body.transaction.model_dump() if body.transaction else None, body.qr)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
-    preview = body.message or body.url or "transaction-only case"
+    preview = body.message or body.url or (_qr_preview(res["components"]["qr"]) if body.qr else "transaction-only case")
     res["history_id"] = store.save("complete", res, preview, {"present": res["present_modalities"]})
     return res
+
+
+def _qr_preview(q: dict) -> str:
+    pay = q.get("payment") or {}
+    vpa = pay.get("payee_vpa") or ""
+    masked = re.sub(r"^(.{2}).*(@.*)$", r"\1***\2", vpa) if "@" in vpa else ""
+    return f"QR code: {q['qr_type'].replace('_', ' ')}" + (f" to {masked}" if masked else "")
+
+
+@router.post("/analyze/qr")
+def analyze_qr(body: QrIn, save: bool = True):
+    res = get_engine().analyze_qr(body.payload, body.context)
+    res["history_id"] = store.save("qr", res, _qr_preview(res), {"type": res["qr_type"]}) if save else None
+    return res
+
+
+@router.get("/atlas")
+def atlas_map():
+    e = get_engine()
+    if e.atlas_map is None:
+        raise HTTPException(status_code=503, detail="Atlas not built yet - run: python -m ml.train_all")
+    return Response(content=e.atlas_map, media_type="application/json", headers={"Cache-Control": "public, max-age=3600"})
+
+
+@router.get("/atlas/point/{i}")
+def atlas_point(i: int):
+    e = get_engine()
+    if e.atlas is None or not 0 <= i < len(e.atlas.texts):
+        raise HTTPException(status_code=404, detail="No such message on the map")
+    return e.atlas.point(i)
+
+
+@router.post("/atlas/locate")
+def atlas_locate(body: AtlasIn):
+    e = get_engine()
+    if e.atlas is None:
+        raise HTTPException(status_code=503, detail="Atlas not built yet")
+    loc = e.atlas.locate(body.text, k=6)
+    m = e.analyze_message(body.text, with_embedded_urls=False)
+    return {**loc, "verdict": {"risk_score": m["risk_score"], "band": m["band"], "asks": m["asks"],
+                               "category": (m["category"] or {}).get("name")}}
 
 
 @router.get("/history")

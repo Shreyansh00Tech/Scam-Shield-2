@@ -2,6 +2,14 @@
 Explainable multimodal scam detection & risk intelligence (FastAPI + scikit-learn / XGBoost + SHAP + React).
 Every model is trained only on real, published datasets. Nothing is generated.
 
+**Highlights**
+- **Screenshot desk** - drop or paste a WhatsApp / SMS screenshot. Text is read with OCR (Tesseract, self-hosted) and any QR code is
+  decoded *inside the browser*; the image is never uploaded. UPI QR codes are unpacked (payee, amount, note) and checked by a rule book
+  built on one fact: a UPI pay code can only send money out - "scan to receive" is always a scam.
+- **Scam Atlas** - a survey map of 18,453 real messages (t-SNE of TF-IDF, k-means territories such as *KYC Valley* or
+  *Parcel-Held Province*). Paste anything and a pin drops among its closest real precedents.
+- Explainable verdicts everywhere: exact SHAP for the models, every rule point shown, a published fusion formula.
+
 ## Run
 ```bash
 cd backend
@@ -23,6 +31,9 @@ Optional: `python scripts/build_real_datasets.py` rebuilds `datasets/real/` from
 | Messages, external test | never trained on | NCSU "On SMS Phishing Tactics", IEEE S&P 2024 (MIT) |
 | URLs | XGBoost on 29 lexical features + char n-gram LR (ensemble), plus reputation / executable / IP / shortener rules | PhishTank, Phishing.Database, NCSU URLs vs UNB ISCX-URL-2016 benign, curated link lists, OpenDNS / Alexa top domains |
 | Transactions | public rule book (13 rules, points add up) | none — no public, real, labelled transaction data exists |
+| QR codes (from screenshots) | decoded in the browser (BarcodeDetector / jsQR); UPI & Bharat QR rule book (8 rules) | none — rules only |
+| Screenshot text | Tesseract OCR in the browser (English, optional Hindi) | `tesseract.js` + `@tesseract.js-data` models, copied to `frontend/public/ocr` at build |
+| Scam Atlas | TF-IDF → 60-d SVD → t-SNE, k-means territories, cosine nearest neighbours | all 18,453 real messages above (no labels used) |
 | Fusion | fixed formula: ½ weighted mean + ½ strongest signal | none — nothing learned |
 
 Processed, de-duplicated copies live in `backend/datasets/real/` (committed, so builds need no network) — see `SOURCES.md` there.
@@ -47,6 +58,10 @@ Processed, de-duplicated copies live in `backend/datasets/real/` (committed, so 
 * URL scheme (http/https) and "www." are not model inputs: in public corpora they reflect crawl dates, not maliciousness.
 * SHAP values served by the API are exact TreeSHAP / linear SHAP; training checks them against the `shap` library (diff = 0).
 * URLs are analysed lexically / offline only — never fetched. Inputs are redacted before the history DB stores them.
+* Screenshots stay in the browser: OCR and QR decoding run client-side; only the recovered text and the QR's text reach the API.
+  OCR is strongest on English; Hinglish reads well, Devanagari is weaker (tick "Also read Hindi").
+* The Atlas is a picture of resemblance. A pin's position never changes a score; territory names come from each region's
+  most distinctive words and every territory shows its real composition (% reported scams).
 * Scores are operational risk indicators (bands 0-30 / 31-70 / 71-100), not calibrated probabilities. Advisory only — nothing is blocked.
 
 ## Layout
@@ -57,8 +72,9 @@ Processed, de-duplicated copies live in `backend/datasets/real/` (committed, so 
 1. Push this folder to a GitHub repo (root must contain `Dockerfile` and `render.yaml`).
 2. Render dashboard → **New** → **Blueprint** → pick the repo → **Apply**.
    (Or **New → Web Service**, choose the repo, Runtime = Docker, Instance = Free, Health check path = `/api/health`.)
-3. First build takes ~5 min (builds React, trains the models inside the image from `datasets/real`).
+3. First build takes ~7 min (builds React + copies the OCR engine, trains the models and draws the Atlas inside the image from `datasets/real`).
 4. Open `https://<your-service>.onrender.com` — UI and `/api` are served from the same URL, so no CORS or env vars are needed.
 
 Notes: the free instance sleeps after ~15 min idle (first request then takes ~1 min to wake). The SQLite ledger lives on the
-container's disk, so history resets on every redeploy/restart. The server uses ~320 MB RAM, inside the free 512 MB limit.
+container's disk, so history resets on every redeploy/restart. The server uses ~360 MB RAM, inside the free 512 MB limit.
+The first screenshot downloads the OCR engine (~4.5 MB gzipped) once; the browser caches it afterwards.

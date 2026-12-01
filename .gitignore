@@ -11,3 +11,4 @@ frontend/.impeccable/
 venv/
 backend/venv/
 backend/saved_models/
+frontend/public/ocr/

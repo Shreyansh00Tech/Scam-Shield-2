@@ -40,7 +40,7 @@ _MONEY = re.compile(r"\b(pay|send|transfer|deposit|bhejo|bhej do|bhej de|daal do
 _FEE = re.compile(r"\b(processing fee|registration fee|clearance fee|delivery fee|redelivery fee|customs (fee|duty|charge)s?|refundable deposit|"
                   r"collect request|small fee|unpaid (toll|fee|fees|balance)|outstanding (toll|fee|balance))\b", re.I)
 _INSTALL = re.compile(r"\b(download|install|apk|anydesk|teamviewer|quick ?support|rustdesk|screen ?shar\w*)\b", re.I)
-_QR = re.compile(r"\bscan\b[^.!?\n]{0,15}\bqr\b", re.I)
+_QR = re.compile(r"\bscan\b[^.!?\n]{0,20}\b(qr|code|this|it|below|karo|karein|kijiye)\b|\bqr\b[^.!?\n]{0,25}\bscan", re.I)
 _PRESSURE = re.compile(r"\b(verify|verification|kyc|re-?kyc|reactivate|unblock|unlock|validate|claim|redeem|blocked?|suspend\w*|arrest\w*|"
                        r"legal action|penalt\w*|fir|deactivat\w*|freez\w*|frozen|terminat\w*|warrant|seiz\w*|disconnect\w*|kaat|band ho|"
                        r"returned to sender|won|winner|lottery|prize|jackpot|guaranteed|double your|daily (profit|return)|% daily|risk[- ]free|"

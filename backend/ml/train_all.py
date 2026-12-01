@@ -40,8 +40,10 @@ from app.config import (FUSION_WEIGHTS, MIN_ANY_SAMPLES_EXPERIMENTAL, MIN_REAL_S
 from ml.data_loading import load_eval, load_messages, load_messages_external, load_urls  # noqa: E402
 from ml.ensemble import MeanEnsemble  # noqa: E402
 from ml.features import URL_FEATURES, clean_message, url_features  # noqa: E402
+from ml.atlas import build_atlas  # noqa: E402
 from ml.fusion import FORMULA  # noqa: E402
 from ml.message_rules import gate  # noqa: E402
+from ml.qr_rules import RULE_TABLE as QR_RULES  # noqa: E402
 from ml.url_model import url_proba, url_text  # noqa: E402
 from ml.txn_rules import RULE_TABLE  # noqa: E402
 
@@ -343,18 +345,22 @@ def main():
     t0 = time.time()
     msg_res, msg_cat_counts = train_messages()
     url_res = train_urls()
+    atlas_res = build_atlas(log)
     taxonomy = derive_taxonomy_status(msg_cat_counts)
     metrics = {
         "generated_at": time.strftime("%Y-%m-%d %H:%M:%S"), "seed": SEED,
-        "data_provenance": {"messages": "real_dataset", "urls": "real_dataset", "transactions": "rules", "fusion": "formula"},
+        "data_provenance": {"messages": "real_dataset", "urls": "real_dataset", "transactions": "rules", "qr": "rules", "fusion": "formula",
+                            "atlas": "real_dataset"},
         "data_sources": DATA_SOURCES,
         "caveat": "Message and URL models are trained and tested only on real, published datasets. Public legitimate SMS is mostly "
                   "personal chat, so genuine bank / OTP alerts can be over-flagged. Transactions have no public real training data, "
                   "so they are checked with a transparent rule book instead of a trained model.",
         "shap_verification": {**VERIFY, "note": "Max absolute difference between the API's SHAP values and the shap library (should be ~0)."},
-        "messages": msg_res, "urls": url_res,
+        "messages": msg_res, "urls": url_res, "atlas": atlas_res,
         "transactions": {"method": "rules", "rules": RULE_TABLE,
                          "note": "Each rule that fires adds its points; transaction risk = sum, capped at 100. Behaviour risk = behaviour rules only."},
+        "qr": {"method": "rules", "rules": QR_RULES,
+               "note": "QR codes are decoded in the browser. A UPI pay code can only send money out, so 'scan to receive' is always false."},
         "fusion": {"method": "formula", "formula": FORMULA, "weights": FUSION_WEIGHTS,
                    "note": "No joint real data exists for message + link + payment together, so fusion is a fixed, explainable formula."},
     }

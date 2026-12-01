@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { ShieldCheck, Lock, TriangleAlert, ChevronDown, Info, CornerDownRight, Copy, Check } from 'lucide-react'
+import QrSlip from './QrSlip'
+import WhereItLands from '../atlas/WhereItLands'
 import { VerdictPanel } from './Verdict'
 import ShapBars from './ShapBars'
 import Pinboard from './Pinboard'
@@ -85,7 +87,7 @@ function Section({ title, children, defaultOpen = true }) {
   )
 }
 
-function MessageDetail({ r }) {
+function MessageDetail({ r, text }) {
   return (
     <>
       <Section title="Category">
@@ -108,6 +110,7 @@ function MessageDetail({ r }) {
         </Section>
       )}
       <Section title="Explanation"><ShapBars explanation={r.explanation} title="Terms driving the score" /></Section>
+      {r.atlas && <Section title="Where it lands on the Scam Atlas"><WhereItLands loc={r.atlas} text={text} /></Section>}
     </>
   )
 }
@@ -195,13 +198,14 @@ function CompleteDetail({ r, input }) {
       {r.partial_input_notice && <div className="flex gap-3 items-start note p-4 text-sm"><TriangleAlert size={16} className="text-ochre shrink-0 mt-0.5" />{r.partial_input_notice}</div>}
       <div className="grid sm:grid-cols-3 gap-6 mt-6 items-start">
         <div><Eyebrow>Weighted mean of signals</Eyebrow><div className="display text-4xl tabular-nums">{r.fusion.weighted_score}</div></div>
-        <div><Eyebrow>Strongest single signal</Eyebrow><div className="display text-4xl tabular-nums">{r.fusion.strongest_score}<span className="text-base text-muted ml-2 font-sans">{({ message: 'message', url: 'URL', transaction: 'transaction', behavioral: 'behaviour' })[r.fusion.strongest_signal]}</span></div></div>
+        <div><Eyebrow>Strongest single signal</Eyebrow><div className="display text-4xl tabular-nums">{r.fusion.strongest_score}<span className="text-base text-muted ml-2 font-sans">{({ message: 'message', url: 'URL', transaction: 'transaction', behavioral: 'behaviour', qr: 'QR code' })[r.fusion.strongest_signal]}</span></div></div>
         <div><Eyebrow>Combined (half of each)</Eyebrow><div className={`display text-4xl tabular-nums ${bandOf(r.band).text}`}>{r.risk_score}</div></div>
       </div>
       <p className="mt-3 text-xs text-muted max-w-prose">Half the score listens to every signal you supplied; half listens to the loudest alarm, so one clear red flag is never averaged away. Nothing in this step is learned from data.</p>
       {r.cross_signal_notes.length > 0 && <ul className="mt-6 space-y-2">{r.cross_signal_notes.map((n, i) => <li key={i} className="font-hand text-2xl text-signal leading-tight flex gap-2 ink-in" style={{ '--d': `${0.4 + i * 0.2}s` }}><CornerDownRight size={18} className="shrink-0 mt-1.5" />{n}</li>)}</ul>}
-      {c.message && <Section title="Message evidence" defaultOpen={false}>{input?.text && <div className="mb-8 max-w-3xl"><Exhibit text={input.text} result={c.message} startAt={150} compact /></div>}<MessageDetail r={c.message} /></Section>}
-      {c.url && <Section title={`URL evidence${r.url_source === 'extracted_from_message' ? ' (link extracted from the message)' : ''}`} defaultOpen={false}><UrlDetail r={c.url} /></Section>}
+      {c.qr && <Section title="The QR code — decoded in your browser"><QrSlip r={c.qr} /></Section>}
+      {c.message && <Section title="Message evidence" defaultOpen={false}>{input?.text && <div className="mb-8 max-w-3xl"><Exhibit text={input.text} result={c.message} startAt={150} compact /></div>}<MessageDetail r={c.message} text={input?.text} /></Section>}
+      {c.url && <Section title={`URL evidence${r.url_source === 'extracted_from_message' ? ' (link extracted from the message)' : r.url_source === 'decoded_from_qr' ? ' (link decoded from the QR code)' : ''}`} defaultOpen={false}><UrlDetail r={c.url} /></Section>}
       {c.transaction && <Section title="Transaction & behaviour evidence" defaultOpen={false}><TxnDetail r={c.transaction} /></Section>}
     </>
   )
@@ -227,6 +231,7 @@ function summaryText(r, input) {
   } else if (r.kind === 'transaction') {
     why.push(...(r.factors || []).slice(0, 3).map((f) => f.label))
   } else {
+    if (r.components?.qr?.headline) why.push(r.components.qr.headline)
     why.push(...(r.cross_signal_notes || []).slice(0, 2))
   }
   return [`ScamShield check: ${b.word.toUpperCase()} (${Math.round(r.risk_score)}/100) - ${b.verdict}.`,
@@ -280,7 +285,7 @@ export default function ResultView({ result, input }) {
       <CaseHeader result={result} input={input} />
       <Lead result={result} input={input} />
       <div className="mt-12 space-y-3">
-        {result.kind === 'message' && <MessageDetail r={result} />}
+        {result.kind === 'message' && <MessageDetail r={result} text={input?.text} />}
         {result.kind === 'url' && <UrlDetail r={result} />}
         {result.kind === 'transaction' && <TxnDetail r={result} />}
         {result.kind === 'complete' && <CompleteDetail r={result} input={input} />}

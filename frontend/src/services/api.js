@@ -23,6 +23,8 @@ export const api = {
   analyzeUrl: (url, opts = {}) => post(`/analyze/url${opts.save === false ? '?save=false' : ''}`, { url }),
   analyzeTransaction: (t) => post('/analyze/transaction', t),
   analyzeComplete: (payload) => post('/analyze/complete', payload),
+  analyzeQr: (payload, context) => post('/analyze/qr', { payload, context }),
+  atlasLocate: (text) => post('/atlas/locate', { text }),
   history: () => request('/history'),
   clearHistory: () => request('/history', { method: 'DELETE' }),
   models: () => request('/models'),

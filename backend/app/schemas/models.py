@@ -37,3 +37,13 @@ class CompleteIn(BaseModel):
     message: Optional[str] = Field(default=None, max_length=4000)
     url: Optional[str] = Field(default=None, max_length=2048)
     transaction: Optional[TransactionIn] = None
+    qr: Optional[str] = Field(default=None, max_length=4096, description="Decoded QR text (decoded in the browser; no image is sent)")
+
+
+class QrIn(BaseModel):
+    payload: str = Field(min_length=1, max_length=4096, description="Decoded QR text, e.g. upi://pay?pa=...")
+    context: Optional[str] = Field(default=None, max_length=4000, description="Message the QR arrived with, if any")
+
+
+class AtlasIn(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)

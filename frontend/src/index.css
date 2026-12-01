@@ -211,13 +211,46 @@ select.field { appearance: none; cursor: pointer; background-image: linear-gradi
 @keyframes inkIn { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
 .ink-in { animation: inkIn .6s var(--ease-ink) both; animation-delay: var(--d, 0s); }
 
+/* ------------------------------------------------------------------ atlas -- */
+.atlas-label { text-shadow: 0 0 2px rgb(var(--paper)), 0 0 6px rgb(var(--paper)), 0 0 10px rgb(var(--paper) / .8); }
+.ph { display: inline-block; font-family: 'JetBrains Mono Variable', monospace; font-size: .72em; letter-spacing: .06em; text-transform: uppercase;
+  color: rgb(var(--muted)); border: 1px dashed rgb(var(--muted) / .7); border-radius: 3px; padding: 0 .3em; margin: 0 .1em; line-height: 1.35; vertical-align: .08em; }
+@keyframes pinDrop {
+  0% { transform: translateY(-170px) rotate(-10deg); opacity: 0; }
+  12% { opacity: 1; }
+  62% { transform: translateY(5px) rotate(4deg); }
+  80% { transform: translateY(-3px) rotate(-1.5deg); }
+  100% { transform: none; opacity: 1; }
+}
+.pin-drop { transform-origin: 15px 43px; animation: pinDrop .62s cubic-bezier(.3, .7, .3, 1) both; }
+@keyframes pinShadow { 0% { transform: scale(.15); opacity: 0; } 62% { transform: scale(1.15); opacity: .9; } 100% { transform: scale(1); opacity: .75; } }
+.pin-shadow { animation: pinShadow .62s cubic-bezier(.3, .7, .3, 1) both; }
+@keyframes pinRipple { 0%, 55% { transform: scale(.3); opacity: 0; } 62% { opacity: .85; } 100% { transform: scale(4.2); opacity: 0; } }
+.pin-ripple { animation: pinRipple 1.25s var(--ease-out) both; }
+@keyframes popIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.pop-in { transform-box: fill-box; transform-origin: center; animation: popIn .45s var(--ease-out) both; animation-delay: var(--d, 0s); }
+@keyframes boxIn { from { opacity: 0; transform: scale(1.35); } to { opacity: 1; transform: none; } }
+.box-in { transform-box: fill-box; transform-origin: center; animation: boxIn .45s var(--ease-out) both; animation-delay: var(--d, 0s); }
+kbd { font-family: 'JetBrains Mono Variable', monospace; font-size: .72rem; padding: .05rem .4rem; border: 1px solid rgb(var(--ink) / .45);
+  border-bottom-width: 2px; border-radius: 4px; background: rgb(var(--paper)); color: rgb(var(--ink)); }
+
+/* --------------------------------------------------------- screenshot desk -- */
+.beam { position: absolute; left: 0; right: 0; height: 22%; pointer-events: none; transition: top .25s linear;
+  background: linear-gradient(to bottom, rgb(var(--marker) / 0), rgb(var(--marker) / .28) 70%, rgb(var(--marker) / .42));
+  border-bottom: 1.5px solid rgb(var(--signal) / .85); box-shadow: 0 6px 14px -6px rgb(var(--signal) / .45); }
+.photo-corner { position: absolute; width: 22px; height: 22px; background: rgb(var(--ink) / .78);
+  clip-path: polygon(0 0, 100% 0, 0 100%); }
+
 .hide-scroll::-webkit-scrollbar { display: none; }
 .hide-scroll { scrollbar-width: none; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .scanline, .pulse-ring, .caret { animation: none !important; }
-  .stamp-in, .thud, .sheet-in, .rise-in, .ink-in, .string-in, .draw, .scan-once, .page-fade, .tab-panel, .bar-grow { animation-duration: .01ms !important; animation-delay: 0s !important; }
+  .stamp-in, .thud, .sheet-in, .rise-in, .ink-in, .string-in, .draw, .scan-once, .page-fade, .tab-panel, .bar-grow,
+  .pin-drop, .pin-shadow, .pop-in, .box-in { animation-duration: .01ms !important; animation-delay: 0s !important; }
+  .pin-ripple { display: none; }
+  .beam { transition: none; }
   .mark, .mark sup { transition: none !important; }
   .lift-host:hover .lift { transform: none; }
   .scan-once { display: none; }

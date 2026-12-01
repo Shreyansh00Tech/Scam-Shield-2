@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Seal, prefersReducedMotion } from './ui'
 
-const TELLS = ['urgency pressure', 'OTP request', 'look-alike domain', 'new device at 2 a.m.', 'first-time payee', 'authority impersonation', 'shortened link', 'amount 12× baseline', 'reward lure', 'KYC deadline', 'raw-IP host', 'velocity spike']
+const TELLS = ['urgency pressure', 'OTP request', 'look-alike domain', 'new device at 2 a.m.', 'first-time payee', 'authority impersonation', 'shortened link', 'amount 12× baseline', 'reward lure', 'KYC deadline', 'raw-IP host', 'scan-to-receive QR', 'velocity spike']
 
 /** Ticker of common tells that slides only while the page scrolls past it - no idle loop. */
 export default function Marquee() {

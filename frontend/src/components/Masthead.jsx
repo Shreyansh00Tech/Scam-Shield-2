@@ -4,7 +4,7 @@ import { api } from '../services/api'
 
 export const PAGES = [
   { id: 'desk', no: 'I', label: 'Case Desk' },
-  { id: 'atlas', no: 'II', label: 'Taxonomy Atlas' },
+  { id: 'atlas', no: 'II', label: 'Scam Atlas' },
   { id: 'lab', no: 'III', label: 'Model Lab' },
   { id: 'ledger', no: 'IV', label: 'Ledger' },
 ]
@@ -49,7 +49,7 @@ export default function Masthead({ page, setPage, night, setNight }) {
                 <button key={p.id} onClick={() => setPage(p.id)} aria-current={page === p.id ? 'page' : undefined}
                   className={`relative shrink-0 px-2.5 md:px-3 py-2 group typed text-[11px] md:text-xs uppercase tracking-[0.14em] whitespace-nowrap transition-colors ${page === p.id ? 'text-ink' : 'text-muted hover:text-ink'}`}>
                   <span className="display italic text-signal text-[1.05rem] mr-1 normal-case tracking-normal hidden sm:inline">{p.no}.</span>
-                  <span className="md:hidden">{p.label.replace('Case ', '').replace('Taxonomy ', '').replace('Model ', '')}</span><span className="hidden md:inline">{p.label}</span>
+                  <span className="md:hidden">{p.label.replace('Case ', '').replace('Scam ', '').replace('Model ', '')}</span><span className="hidden md:inline">{p.label}</span>
                   <i className={`absolute left-2.5 right-2.5 md:left-3 md:right-3 bottom-0.5 h-[2px] bg-signal origin-left transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] ${page === p.id ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'}`} />
                 </button>
               ))}

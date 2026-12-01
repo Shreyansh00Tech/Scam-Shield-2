@@ -2,13 +2,13 @@ import { Pin as PinIcon } from 'lucide-react'
 import { bandOf, useCountUp } from './ui'
 import { Stamp } from './Verdict'
 
-const SLOTS = [
-  { key: 'message', label: 'Message', x: 1.5 },
-  { key: 'url', label: 'URL', x: 26.5 },
-  { key: 'transaction', label: 'Transaction', x: 51.5 },
-  { key: 'behavioral', label: 'Behaviour', x: 76.5 },
-]
-const CARD_W = 22
+const LABEL = { message: 'Message', qr: 'QR code', url: 'URL', transaction: 'Transaction', behavioral: 'Behaviour' }
+/** Card positions: four evidence cards, or five when a QR code was decoded from a screenshot. */
+function layout(result) {
+  const keys = result.present_modalities?.includes('qr') ? ['message', 'qr', 'url', 'transaction', 'behavioral'] : ['message', 'url', 'transaction', 'behavioral']
+  const w = keys.length === 5 ? 18.4 : 22, gap = keys.length === 5 ? 1.5 : 3
+  return { w, slots: keys.map((key, i) => ({ key, label: LABEL[key], x: 1.5 + i * (w + gap) - (keys.length === 5 ? 0.5 : 0) })) }
+}
 const PIN_Y = 40 // % of board height where card pins sit
 
 function summarise(key, result) {
@@ -19,6 +19,10 @@ function summarise(key, result) {
     return c.message.ask_check_capped ? 'asks nothing of you' : `${c.message.signals.length} language signals`
   }
   if (key === 'url' && c.url) return `${c.url.host || 'link'} · ${c.url.predicted_class.replace('_', ' ')}`
+  if (key === 'qr' && c.qr) {
+    const p = c.qr.payment
+    return p ? `pays ${p.payee_name || p.payee_vpa || 'unnamed'}${p.amount_text ? ` · ${p.amount_text}` : ''}` : c.qr.headline
+  }
   if (key === 'transaction' && c.transaction) {
     const n = c.transaction.factors.length
     return n ? `${n} of ${c.transaction.rules_total} rules fired` : 'no rule fired'
@@ -57,6 +61,7 @@ function EvidenceCard({ slot, result, index }) {
 /** Cork-board style case file: each modality is an index card pinned with red string to the verdict. */
 export default function Pinboard({ result }) {
   const present = new Set(result.present_modalities)
+  const { w: CARD_W, slots: SLOTS } = layout(result)
   const vb = bandOf(result.band)
   const verdictPin = { x: 50, y: 62 }
   const strings = SLOTS.map((s, i) => {
